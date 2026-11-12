@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "allowed_workspaces": ["/home/you/projects"],
+  "idle_timeout_seconds": 300,
+  "startup_timeout_seconds": 30,
+  "call_timeout_seconds": 120,
+  "servers": {
+    "github": {
+      "enabled": true,
+      "command": "github-mcp-server",
+      "args": ["stdio"],
+      "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}"},
+      "sharing": "session"
+    },
+    "context7": {
+      "enabled": true,
+      "transport": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "sharing": "workspace"
+    },
+    "serena": {
+      "enabled": true,
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server", "--project", "${WORKSPACE}"],
+      "sharing": "session"
+    }
+  }
+}
