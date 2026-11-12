@@ -163,7 +163,7 @@ class Catalog:
         key = digest([config.fingerprint, str(self.workspace)])
         self.path = state / "catalogs" / (key + ".json")
 
-    def save(self, servers: dict[str, list[dict]]) -> None:
+    def save(self, servers: dict[str, list[dict]], features: dict | None = None) -> None:
         private_write(
             self.path,
             {
@@ -171,6 +171,7 @@ class Catalog:
                 "fingerprint": self.config.fingerprint,
                 "workspace": str(self.workspace),
                 "servers": servers,
+                "features": features or {},
             },
         )
 
@@ -194,9 +195,25 @@ class Catalog:
             self.config.enabled(server)
             for definition in definitions:
                 original = Tool.model_validate(definition)
+                from .protocol import rewrite_meta
+
                 name = tool_name(server, original.name)
                 if name in mapping:
                     raise GatewayError("Duplicate tool names in the catalog")
                 mapping[name] = (server, original.name)
-                tools.append(original.model_copy(update={"name": name}))
+                tools.append(
+                    original.model_copy(
+                        update={"name": name, "meta": rewrite_meta(server, original.meta)}
+                    )
+                )
         return tools, mapping
+
+    def features(self) -> dict:
+        self.load()
+        features = read_json(self.path).get("features", {})
+        if not isinstance(features, dict) or any(
+            name not in self.config.servers or not isinstance(value, dict)
+            for name, value in features.items()
+        ):
+            raise GatewayError("Invalid capability catalog; run 'ondemand-mcp prime'")
+        return features

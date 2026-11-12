@@ -16,6 +16,61 @@ with marker.open("a") as out:
 server = Server("fixture")
 
 
+@server.list_resources()
+async def resources():
+    return [types.Resource(uri="memory://fixture/document", name="document", mimeType="text/plain")]
+
+
+@server.list_resource_templates()
+async def templates():
+    return [types.ResourceTemplate(uriTemplate="memory://fixture/{name}", name="dynamic")]
+
+
+async def read_resource(request):
+    return types.ServerResult(
+        types.ReadResourceResult(
+            contents=[
+                types.TextResourceContents(
+                    uri=request.params.uri, text="Resource text", mimeType="text/plain"
+                ),
+                types.BlobResourceContents(
+                    uri="memory://fixture/blob",
+                    blob="aGVsbG8=",
+                    mimeType="application/octet-stream",
+                ),
+            ],
+            _meta={"resource": True},
+        )
+    )
+
+
+server.request_handlers[types.ReadResourceRequest] = read_resource
+
+
+@server.list_prompts()
+async def prompts():
+    return [
+        types.Prompt(
+            name="greet",
+            description="Fixture prompt",
+            arguments=[types.PromptArgument(name="name", required=True)],
+        )
+    ]
+
+
+@server.get_prompt()
+async def prompt(name, arguments):
+    return types.GetPromptResult(
+        description="Greeting",
+        messages=[
+            types.PromptMessage(
+                role="user",
+                content=types.TextContent(type="text", text=f"Hello {arguments['name']}"),
+            )
+        ],
+    )
+
+
 @server.list_tools()
 async def tools():
     return [
@@ -47,6 +102,9 @@ async def call(name: str, arguments: dict) -> types.CallToolResult:
         os._exit(7)
     await asyncio.sleep(arguments.get("delay", 0))
     result = {"text": arguments.get("text", "hello"), "pid": os.getpid()}
+    if arguments.get("roots"):
+        roots = await server.request_context.session.list_roots()
+        result["roots"] = [str(root.uri) for root in roots.roots]
     return types.CallToolResult(
         content=[
             types.TextContent(type="text", text=result["text"]),
@@ -66,6 +124,7 @@ async def main():
             InitializationOptions(
                 server_name="fixture",
                 server_version="1",
+                instructions="Use the fixture tools only for testing.",
                 capabilities=server.get_capabilities(
                     notification_options=NotificationOptions(), experimental_capabilities={}
                 ),

@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from .config import Catalog, Config, GatewayError, private_write, read_json
+from .protocol import resource_route, rewrite_result
 from .runtime import FileLock, state_directory, windows_job_restricts_lifetime
 from .upstream import Upstream
 
@@ -73,13 +74,34 @@ class Broker:
             for key in keys:
                 await self.workers.pop(key).close()
             return {}
-        if method != "call":
+        if method not in {"call", "read", "prompt"}:
             raise GatewayError("Unknown local RPC method")
-        _, mapping = Catalog(self.config, self.state, workspace).load()
-        route = mapping.get(request.get("name"))
-        if route is None:
-            raise GatewayError("Tool is unknown or disabled")
-        name, tool = route
+        catalog = Catalog(self.config, self.state, workspace)
+        if method == "call":
+            _, mapping = catalog.load()
+            route = mapping.get(request.get("name"))
+            if route is None:
+                raise GatewayError("Tool is unknown or disabled")
+            name, tool = route
+            params = {"name": tool, "arguments": request.get("arguments", {})}
+        elif method == "read":
+            name, uri = resource_route(request.get("uri", ""))
+            if not catalog.features().get(name, {}).get("resources_supported"):
+                raise GatewayError("Resource server is unknown, disabled or not cataloged")
+            params = {"uri": uri}
+        else:
+            from .config import tool_name
+
+            routes = {
+                tool_name(n, p["name"]): (n, p["name"])
+                for n, feature in catalog.features().items()
+                for p in feature.get("prompts", [])
+            }
+            route = routes.get(request.get("name"))
+            if route is None:
+                raise GatewayError("Prompt is unknown or disabled")
+            name, prompt = route
+            params = {"name": prompt, "arguments": request.get("arguments", {})}
         definition = self.config.enabled(name)
         session = request.get("session")
         if not isinstance(session, str) or not 16 <= len(session) <= 128:
@@ -97,7 +119,8 @@ class Broker:
             k: w for k, w in self.workers.items() if w.task is None or not w.task.done()
         }
         worker = self.workers.setdefault(key, Upstream(self.config, name, workspace))
-        return await worker.request("call", name=tool, arguments=arguments)
+        result = await worker.request(method, **params)
+        return rewrite_result(name, result)
 
     async def handle(self, reader, writer):
         current = asyncio.current_task()

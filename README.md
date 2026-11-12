@@ -1,6 +1,6 @@
 # ondemand_mcp
 
-A small local gateway that starts MCP servers **when their tools are called**, rather than when an AI client starts. Use one stdio frontend per client and one lightweight broker per OS/user/configuration. Python 3.12+; official MCP Python SDK 1.30.0.
+A small local gateway that starts MCP servers **when their tools, resources or prompts are used**, rather than when an AI client starts. Use one stdio frontend per client and one lightweight broker per OS/user/configuration. Python 3.12+; official MCP Python SDK 1.30.0. See [tested server compatibility](COMPATIBILITY.md).
 
 ```text
 Codex -------- stdio frontend --+
@@ -24,7 +24,7 @@ uv run ondemand-mcp prime --config /absolute/path/config.json --workspace /your/
 uv run ondemand-mcp serve --config /absolute/path/config.json --workspace /your/project
 ```
 
-`prime` deliberately connects to enabled servers once, saves their tool schemas, and closes them. Run it for each workspace, after changing configuration, or after an upstream tool definition changes. `serve` reads that catalog without connecting to upstreams or starting the broker. A missing catalog fails with instructions to prime it; discovery does not silently launch servers during agent startup.
+`prime` deliberately connects to enabled servers once, saves their tool schemas, resource/template and prompt definitions, and server instructions, then closes them. Run it for each workspace, after changing configuration, or after an upstream definition changes. `serve` reads that catalog without connecting to upstreams or starting the broker. A missing catalog fails with instructions to prime it; discovery does not silently launch servers during agent startup.
 
 For client configuration, prefer the installed executable at an absolute path, e.g. `/home/you/ondemand_mcp/.venv/bin/ondemand-mcp`, instead of `uv run`. This avoids dependency resolution at client startup. Keep the checkout/virtual environment available while clients use it.
 
@@ -96,13 +96,20 @@ See [examples/config.json](examples/config.json). `command`/`args` are executed 
 
 Tools are exposed as `server__tool`, with deterministic shortened names where necessary (64-character limit). Descriptions, schemas, annotations, structured results, text/images/resources in results, error results and result metadata are preserved. Calls through one upstream connection are serialized. Different server connections run concurrently.
 
+Prompt names use the same namespace. Resource URIs/templates are namespaced and
+routed back to their source server on read. Resource references in tool content,
+typed structured-content links and UI metadata are rewritten; ordinary URI fields
+in application data are preserved. Upstream servers receive the selected workspace
+as their single MCP filesystem root. Cached server instructions are included in
+the frontend's initialization response, labeled by server.
+
 **Isolation matters:** the default creates one upstream connection per frontend session and workspace. This preserves mutable server state but may create multiple upstream processes when several agents actually use them. `sharing: "workspace"` pools one connection across clients in that workspace. Enable it only for a server whose authentication and state are safe to share. Keep Serena/session-mutating servers isolated. Different OS brokers never pool processes.
 
 ## Scope and trust
 
-This release proxies **tools only**. It does not proxy standalone resource/prompt listing, subscriptions, server-to-client sampling, elicitation, OAuth authorization flows, progress notifications or tasks. Tool catalogs are explicitly refreshed, not dynamically relayed. Tools requiring those capabilities may not work. HTTP servers can already exist remotely: the gateway delays their connection, not the remote host process.
+This release proxies tools, resource/template discovery and reads, and prompt discovery/retrieval. It does not proxy subscriptions, dynamic list-change notifications, server-to-client sampling, elicitation, OAuth authorization flows, progress notifications, tasks, or application-specific UI message bridges. Cached catalogs are explicitly refreshed. Interactive UI behavior is not established by successfully reading an HTML UI resource. Unsupported consent dialogs are not advertised or auto-approved. Tools requiring unsupported capabilities may not work. HTTP servers can already exist remotely: the gateway delays their connection, not the remote host process.
 
-Configuration is trusted executable code. The workspace allowlist controls routing; it is **not a filesystem sandbox** for upstream tools. Tool approval remains the AI client's responsibility; the gateway grants no additional approval. It neither launches AI agents nor changes provider subscription entitlements. Only allowlisted, enabled, pre-cataloged tools can be called; clients cannot register arbitrary commands.
+Configuration is trusted executable code. The workspace allowlist controls routing; it is **not a filesystem sandbox** for upstream tools. Approval remains the AI client's responsibility; the gateway grants no additional approval. It neither launches AI agents nor changes provider subscription entitlements. Tool/prompt calls must be cataloged and their servers enabled. Resource reads may address dynamic URIs within an enabled resource-capable server. Clients cannot register arbitrary commands.
 
 Local RPC binds to `127.0.0.1`, requires a random bearer secret, and has a 16 MiB frame limit. POSIX state directories must be user-owned mode `0700`; state files use `0600`. On Windows use the default private `%LOCALAPPDATA%` directory or a directory with equivalent user-only ACLs. Same-user processes are trusted; this is not a defense against malware running as your user. Do not expose or forward the broker port. The protocol is private and is not a remotely accessible MCP HTTP endpoint.
 
@@ -119,6 +126,6 @@ uv run ruff format --check .
 uv run pytest -q
 ```
 
-Tests use real SDK MCP subprocesses and local brokers. They cover cold startup, discovery cleanup, result forwarding, reuse/isolation, explicit sharing, concurrency, idle eviction, cancellation, crashes, auth, workspace boundaries and broker election. CI runs Linux and Windows. These fixtures do not establish compatibility with every third-party server or AI client.
+Tests use real SDK MCP subprocesses and local brokers. They cover cold startup, discovery cleanup, result forwarding, resource/template/prompt routing, cached instructions, workspace roots, reuse/isolation, explicit sharing, concurrency, idle eviction, cancellation, crashes, auth, workspace boundaries and broker election. CI runs Linux and Windows. These fixtures do not establish compatibility with every third-party server or AI client.
 
 MIT licensed. No cloud service, dashboard or model API calls.

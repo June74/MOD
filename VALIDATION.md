@@ -34,3 +34,17 @@ needed for those probes. Personal configuration/catalogs are outside this repo.
 CI additionally covers Python 3.12 and 3.14 on Linux and Windows. Consult its actual
 run status; a declared matrix is not evidence that those runs passed. This is a
 tools-only first release, not a claim of universal MCP/client compatibility.
+
+## Version 0.2 compatibility expansion
+
+The expanded suite passed 28 tests in WSL and 27 tests on native Windows, with
+the same Windows symlink privilege skip. Focused final URI/adapter tests also
+passed. Resource/template listing and reads, prompt retrieval, typed resource
+references, cached initialization instructions and workspace roots are covered.
+
+All 13 installed servers additionally passed cold listing and a selected read-only
+request through a real stdio frontend and broker. The [compatibility report](COMPATIBILITY.md)
+records exact counts, operations and qualifications. Missing browser binaries were
+restored and both browser probes passed afterward; no test browser or native
+Windows MCP helper processes remained in the post-probe checks. The normal profile
+still enables only GitHub, Context7 and Serena, with 71 cached tools.

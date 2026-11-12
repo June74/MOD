@@ -8,7 +8,7 @@ from contextlib import AsyncExitStack
 from pathlib import Path
 
 import httpx
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamable_http_client
 
@@ -69,8 +69,18 @@ class Upstream:
                                 http_client=http_client,
                             )
                         )
-                    session = await stack.enter_async_context(ClientSession(read, write))
-                    await session.initialize()
+
+                    async def roots(_):
+                        return types.ListRootsResult(
+                            roots=[
+                                types.Root(uri=self.workspace.as_uri(), name=self.workspace.name)
+                            ]
+                        )
+
+                    session = await stack.enter_async_context(
+                        ClientSession(read, write, list_roots_callback=roots)
+                    )
+                    self.initialized = await session.initialize()
                 while True:
                     try:
                         method, params, active = await asyncio.wait_for(
@@ -123,6 +133,37 @@ class Upstream:
                     pending.set_exception(GatewayError(f"Upstream connection closed: {self.name}"))
 
     async def perform(self, session, method, params):
+        if method == "describe":
+
+            async def collect(fn, field):
+                items, cursor = [], None
+                while True:
+                    page = await fn(cursor=cursor)
+                    items.extend(
+                        v.model_dump(mode="json", by_alias=True) for v in getattr(page, field)
+                    )
+                    cursor = page.nextCursor
+                    if cursor is None:
+                        return items
+
+            capabilities = self.initialized.capabilities
+            result = {
+                "tools": await self.perform(session, "list", {}) if capabilities.tools else [],
+                "instructions": self.initialized.instructions,
+                "resources_supported": capabilities.resources is not None,
+                "prompts_supported": capabilities.prompts is not None,
+                "resources": [],
+                "templates": [],
+                "prompts": [],
+            }
+            if capabilities.resources is not None:
+                result["resources"] = await collect(session.list_resources, "resources")
+                result["templates"] = await collect(
+                    session.list_resource_templates, "resourceTemplates"
+                )
+            if capabilities.prompts is not None:
+                result["prompts"] = await collect(session.list_prompts, "prompts")
+            return result
         if method == "list":
             definitions, cursor = [], None
             while True:
@@ -131,7 +172,12 @@ class Upstream:
                 cursor = page.nextCursor
                 if cursor is None:
                     return definitions
-        result = await session.call_tool(params["name"], params.get("arguments", {}))
+        if method == "read":
+            result = await session.read_resource(params["uri"])
+        elif method == "prompt":
+            result = await session.get_prompt(params["name"], params.get("arguments", {}))
+        else:
+            result = await session.call_tool(params["name"], params.get("arguments", {}))
         return result.model_dump(mode="json", by_alias=True)
 
     async def close(self):
@@ -141,14 +187,16 @@ class Upstream:
 
 
 async def prime(config: Config, workspace: Path, catalog):
-    definitions = {}
+    definitions, features = {}, {}
     for name, server in config.servers.items():
         if not server.get("enabled", True):
             continue
         upstream = Upstream(config, name, workspace)
         try:
-            definitions[name] = await upstream.request("list")
+            description = await upstream.request("describe")
+            definitions[name] = description.pop("tools")
+            features[name] = description
         finally:
             await upstream.close()
     config.unchanged()
-    catalog.save(definitions)
+    catalog.save(definitions, features)
