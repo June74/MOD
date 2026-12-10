@@ -2,6 +2,32 @@
 
 A small local gateway that starts MCP servers **when their tools, resources or prompts are used**, rather than when an AI client starts. Use one stdio frontend per client and one lightweight broker per OS/user/configuration. Python 3.12+; official MCP Python SDK 1.30.0. See [tested server compatibility](COMPATIBILITY.md).
 
+## What it saves
+
+Measured on the author's machine (WSL2 Ubuntu) with 13 configured servers: 11 local stdio servers and 2 remote ones.
+
+| One client session | Without Doze | With Doze, idle | With Doze, 2 servers in use |
+|---|---|---|---|
+| Memory used by MCP processes | 975 MB | 103 MB | 478 MB |
+| Processes | 13 | 1 | 8 |
+| Time until tools are available | 3.4 s | 0.7 s | n/a |
+
+| Three client sessions | Without Doze | With Doze, idle | With Doze, 2 servers in use |
+|---|---|---|---|
+| Memory used by MCP processes | 2,840 MB | 312 MB | 688 MB |
+| Processes | 39 | 3 | 10 |
+| Time until tools are available | 10.3 s | 1.9 s | n/a |
+
+The cost is a wait on the first call to a sleeping server: 1.5 s for Serena and 0.4 s for n8n here, then about 0.1 s for a repeat call.
+
+How to read these numbers:
+
+- Memory is proportional set size (PSS) summed over each process tree, taken a few seconds after the tool list was returned. "In use" means one session had called one Serena tool and one n8n tool.
+- Each figure is a single run, not an average.
+- Each Doze frontend costs about 100 MB by itself. With only one or two light servers, Doze can use more memory than it saves.
+- Memory in use depends on which servers are awake; a heavy server narrows the gap while it runs.
+- One of the local servers launches a process on the Windows side, which is not counted in either column.
+
 ```text
 Codex -------- stdio frontend --+
 Claude Code -- stdio frontend --+-- authenticated loopback broker
