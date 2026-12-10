@@ -11,8 +11,8 @@ import uvicorn
 from mcp.server.fastmcp import FastMCP
 from test_gateway import events, wait_until
 
-from ondemand_mcp.config import Config, GatewayError, private_write
-from ondemand_mcp.upstream import Upstream
+from mod.config import Config, GatewayError, private_write
+from mod.upstream import Upstream
 
 
 def alive(pid):

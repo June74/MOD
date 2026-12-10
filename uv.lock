@@ -331,7 +331,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ondemand-mcp"
+name = "mod"
 version = "0.2.0"
 source = { editable = "." }
 dependencies = [

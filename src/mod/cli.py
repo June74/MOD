@@ -20,8 +20,8 @@ from .upstream import prime
 
 def default_home():
     if os.name == "nt":
-        return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ondemand_mcp"
-    return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "ondemand_mcp"
+        return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "mod"
+    return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "mod"
 
 
 def parser():
@@ -103,5 +103,5 @@ def main():
             if isinstance(exc, GatewayError)
             else "Command failed; check paths and configuration"
         )
-        print(f"ondemand_mcp: {message}", file=sys.stderr)
+        print(f"mod: {message}", file=sys.stderr)
         raise SystemExit(1) from None

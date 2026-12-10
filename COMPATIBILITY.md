@@ -44,7 +44,7 @@ a target binary or start debugging/instrumentation sessions.
   live scene editing requires a running application and its configured connector.
   Scene/editor operations were not tested or changed.
 - The installed Blender package performs an unbounded socket connection during
-  MCP startup. The optional [Blender adapter](src/ondemand_mcp/adapters/blender.py)
+  MCP startup. The optional [Blender adapter](src/mod/adapters/blender.py)
   bounds connection establishment to three seconds, allowing discovery when the
   add-on is offline. It leaves normal operation receive timeouts and all Blender
   settings unchanged, and refuses unqualified package versions other than 2.1.3.

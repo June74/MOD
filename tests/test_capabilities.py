@@ -6,9 +6,9 @@ from mcp.client.stdio import stdio_client
 from mcp.shared.exceptions import McpError
 from test_gateway import events, start_explicit_broker, wait_until
 
-from ondemand_mcp.broker import rpc
-from ondemand_mcp.config import GatewayError
-from ondemand_mcp.protocol import resource_route, resource_uri, rewrite_meta, rewrite_result
+from mod.broker import rpc
+from mod.config import GatewayError
+from mod.protocol import resource_route, resource_uri, rewrite_meta, rewrite_result
 
 
 async def test_cached_capabilities_are_cold_and_resources_prompts_route(primed):
@@ -19,7 +19,7 @@ async def test_cached_capabilities_are_cold_and_resources_prompts_route(primed):
         command=sys.executable,
         args=[
             "-m",
-            "ondemand_mcp",
+            "mod",
             "serve",
             "--config",
             str(config.path),
@@ -59,7 +59,7 @@ async def test_cached_capabilities_are_cold_and_resources_prompts_route(primed):
                 assert result.structuredContent["roots"] == [workspace.as_uri()]
                 assert len(events(marker)) == 2
                 with pytest.raises(McpError):
-                    await client.read_resource("ondemand-mcp://disabled/file:///secret")
+                    await client.read_resource("mod://disabled/file:///secret")
                 with pytest.raises(McpError):
                     await client.get_prompt("disabled__greet", {})
                 assert len(events(marker)) == 2
@@ -75,7 +75,7 @@ def test_resource_namespaces_preserve_templates_and_server_boundaries():
     ui = "ui://n8n-mcp/health-dashboard"
     assert resource_uri("n8n", ui).startswith("ui://")
     assert resource_route(resource_uri("n8n", ui)) == ("n8n", ui)
-    for invalid in ("file:///tmp/secret", "ondemand-mcp://first/", "ondemand-mcp://first/noscheme"):
+    for invalid in ("file:///tmp/secret", "mod://first/", "mod://first/noscheme"):
         with pytest.raises(GatewayError):
             resource_route(invalid)
 

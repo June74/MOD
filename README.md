@@ -1,4 +1,4 @@
-# ondemand_mcp
+# MOD (MCP on Demand)
 
 A small local gateway that starts MCP servers **when their tools, resources or prompts are used**, rather than when an AI client starts. Use one stdio frontend per client and one lightweight broker per OS/user/configuration. Python 3.12+; official MCP Python SDK 1.30.0. See [tested server compatibility](COMPATIBILITY.md).
 
@@ -15,22 +15,22 @@ Antigravity -- stdio frontend --+          |
 ## Install and run
 
 ```sh
-git clone https://github.com/June74/ondemand_mcp.git
-cd ondemand_mcp
+git clone https://github.com/June74/MOD.git
+cd MOD
 uv sync --locked
-uv run ondemand-mcp init --config /absolute/path/config.json --workspace /your/project
+uv run mod init --config /absolute/path/config.json --workspace /your/project
 # Edit config.json to add your trusted server commands; see examples/config.json.
-uv run ondemand-mcp prime --config /absolute/path/config.json --workspace /your/project
-uv run ondemand-mcp serve --config /absolute/path/config.json --workspace /your/project
+uv run mod prime --config /absolute/path/config.json --workspace /your/project
+uv run mod serve --config /absolute/path/config.json --workspace /your/project
 ```
 
 `prime` deliberately connects to enabled servers once, saves their tool schemas, resource/template and prompt definitions, and server instructions, then closes them. Run it for each workspace, after changing configuration, or after an upstream definition changes. `serve` reads that catalog without connecting to upstreams or starting the broker. A missing catalog fails with instructions to prime it; discovery does not silently launch servers during agent startup.
 
-For client configuration, prefer the installed executable at an absolute path, e.g. `/home/you/ondemand_mcp/.venv/bin/ondemand-mcp`, instead of `uv run`. This avoids dependency resolution at client startup. Keep the checkout/virtual environment available while clients use it.
+For client configuration, prefer the installed executable at an absolute path, e.g. `/home/you/MOD/.venv/bin/mod`, instead of `uv run`. This avoids dependency resolution at client startup. Keep the checkout/virtual environment available while clients use it.
 
 ```sh
-ondemand-mcp status --config /absolute/path/config.json
-ondemand-mcp stop --config /absolute/path/config.json
+mod status --config /absolute/path/config.json
+mod stop --config /absolute/path/config.json
 ```
 
 The broker starts on the first call, remains as a small idle process, and stops only with `stop` or OS shutdown. Upstream processes/connections close after 300 idle seconds by default. Session-isolated connections also close when their frontend exits cleanly. Abrupt client death is covered by idle eviction. Idle time never includes an active call. No tool call is automatically retried, including after a disconnect, crash, or timeout: an interrupted write may already have happened.
@@ -42,9 +42,9 @@ Replace existing direct MCP definitions with **one** gateway definition. Keep th
 Codex (`config.toml`):
 
 ```toml
-[mcp_servers.ondemand_mcp]
-command = "/home/you/ondemand_mcp/.venv/bin/ondemand-mcp"
-args = ["serve", "--config", "/home/you/.config/ondemand_mcp/config.json", "--workspace", "/home/you/project"]
+[mcp_servers.mod]
+command = "/home/you/MOD/.venv/bin/mod"
+args = ["serve", "--config", "/home/you/.config/mod/config.json", "--workspace", "/home/you/project"]
 ```
 
 Claude Code / Antigravity (`mcpServers` in the client's MCP JSON configuration):
@@ -52,9 +52,9 @@ Claude Code / Antigravity (`mcpServers` in the client's MCP JSON configuration):
 ```json
 {
   "mcpServers": {
-    "ondemand_mcp": {
-      "command": "/home/you/ondemand_mcp/.venv/bin/ondemand-mcp",
-      "args": ["serve", "--config", "/home/you/.config/ondemand_mcp/config.json", "--workspace", "/home/you/project"]
+    "mod": {
+      "command": "/home/you/MOD/.venv/bin/mod",
+      "args": ["serve", "--config", "/home/you/.config/mod/config.json", "--workspace", "/home/you/project"]
     }
   }
 }
@@ -63,14 +63,14 @@ Claude Code / Antigravity (`mcpServers` in the client's MCP JSON configuration):
 For Windows clients using WSL servers, set `command` to `C:\\Windows\\System32\\wsl.exe` and use args:
 
 ```json
-["-d", "Ubuntu", "--", "/home/you/ondemand_mcp/.venv/bin/ondemand-mcp", "serve", "--config", "/home/you/.config/ondemand_mcp/config.json", "--workspace", "/home/you/project"]
+["-d", "Ubuntu", "--", "/home/you/MOD/.venv/bin/mod", "serve", "--config", "/home/you/.config/mod/config.json", "--workspace", "/home/you/project"]
 ```
 
 This shares the **WSL** broker with Linux clients. Native Windows frontends otherwise use a separate Windows broker and require Windows executables/paths. Do not reuse a Linux virtual environment on Windows.
 
 Native Windows AI clients often place stdio servers in a Windows job that kills
 all descendants on exit. A broker cannot safely outlive that job. In this case
-the gateway refuses automatic startup: run `ondemand-mcp broker --config ...`
+the gateway refuses automatic startup: run `mod broker --config ...`
 in a separate terminal first (keep it running), then start your client. No upstream
 servers launch until a tool call. The WSL configuration above supports automatic
 broker startup and is recommended for Windows clients working on WSL projects.

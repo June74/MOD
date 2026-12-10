@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from ondemand_mcp.config import Catalog, Config, private_write
-from ondemand_mcp.runtime import state_directory
-from ondemand_mcp.upstream import prime
+from mod.config import Catalog, Config, private_write
+from mod.runtime import state_directory
+from mod.upstream import prime
 
 
 @pytest.fixture

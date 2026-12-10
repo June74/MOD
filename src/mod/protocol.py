@@ -6,8 +6,8 @@ import copy
 
 from .config import GatewayError
 
-PREFIX = "ondemand-mcp://"
-UI_PREFIX = "ui://ondemand-mcp/"
+PREFIX = "mod://"
+UI_PREFIX = "ui://mod/"
 
 
 def resource_uri(server: str, uri: str) -> str:

@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ondemand-mcp"
+name = "mod"
 version = "0.2.0"
 description = "Start approved MCP tool servers on first use and stop them when idle."
 readme = "README.md"
@@ -12,7 +12,7 @@ license = "MIT"
 dependencies = ["mcp==1.30.0", "httpx==0.28.1"]
 
 [project.scripts]
-ondemand-mcp = "ondemand_mcp.cli:main"
+mod = "mod.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=9,<10", "pytest-asyncio>=1.4,<2", "ruff>=0.17,<1"]

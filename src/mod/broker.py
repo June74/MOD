@@ -235,7 +235,7 @@ async def ensure_broker(config: Config, state: Path):
         probe.close()
         if windows_job_restricts_lifetime():
             raise GatewayError(
-                "Windows client owns this process job. Start 'ondemand-mcp broker' "
+                "Windows client owns this process job. Start 'mod broker' "
                 "from a separate terminal first, or use the WSL frontend."
             )
         options = (
@@ -250,7 +250,7 @@ async def ensure_broker(config: Config, state: Path):
             [
                 sys.executable,
                 "-m",
-                "ondemand_mcp",
+                "mod",
                 "broker",
                 "--config",
                 str(config.path),
