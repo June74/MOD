@@ -10,5 +10,5 @@ build/
 .env.*
 !.env.example
 config.local.json
-.mod/
+.doze/
 *.log

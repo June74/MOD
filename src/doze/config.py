@@ -21,7 +21,7 @@ class GatewayError(Exception):
 
 def private_write(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".mod-")
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".doze-")
     try:
         os.chmod(name, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as out:
@@ -177,18 +177,18 @@ class Catalog:
 
     def load(self) -> tuple[list[Tool], dict[str, tuple[str, str]]]:
         if not self.path.exists():
-            raise GatewayError("Tool catalog is missing; run 'mod prime' for this workspace")
+            raise GatewayError("Tool catalog is missing; run 'doze prime' for this workspace")
         data = read_json(self.path)
         if (
             data.get("fingerprint") != self.config.fingerprint
             or data.get("workspace") != str(self.workspace)
             or data.get("version") != 1
         ):
-            raise GatewayError("Tool catalog is stale; run 'mod prime'")
+            raise GatewayError("Tool catalog is stale; run 'doze prime'")
         tools, mapping = [], {}
         enabled_names = {n for n, s in self.config.servers.items() if s.get("enabled", True)}
         if set(data.get("servers", {})) != enabled_names:
-            raise GatewayError("Tool catalog is incomplete; run 'mod prime'")
+            raise GatewayError("Tool catalog is incomplete; run 'doze prime'")
         for server, definitions in data["servers"].items():
             self.config.enabled(server)
             for definition in definitions:
@@ -213,5 +213,5 @@ class Catalog:
             name not in self.config.servers or not isinstance(value, dict)
             for name, value in features.items()
         ):
-            raise GatewayError("Invalid capability catalog; run 'mod prime'")
+            raise GatewayError("Invalid capability catalog; run 'doze prime'")
         return features

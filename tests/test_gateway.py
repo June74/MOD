@@ -9,10 +9,10 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from mod.broker import Broker, ensure_broker, frame, rpc, send
-from mod.config import Catalog, Config, GatewayError, private_write, tool_name
-from mod.runtime import FileLock, state_directory, windows_job_restricts_lifetime
-from mod.upstream import Upstream
+from doze.broker import Broker, ensure_broker, frame, rpc, send
+from doze.config import Catalog, Config, GatewayError, private_write, tool_name
+from doze.runtime import FileLock, state_directory, windows_job_restricts_lifetime
+from doze.upstream import Upstream
 
 
 def events(marker, event="start"):
@@ -64,7 +64,7 @@ async def test_frontend_listing_is_cold_then_call_preserves_result(primed):
         command=sys.executable,
         args=[
             "-m",
-            "mod",
+            "doze",
             "serve",
             "--config",
             str(config.path),
@@ -156,7 +156,7 @@ async def test_disconnect_cancels_call_and_no_retry_after_crash(primed):
 
 async def test_startup_failure_and_timeout_do_not_hang(primed):
     config, _, workspace, _ = primed
-    config.servers["fixture"]["command"] = "nonexistent_mod_executable"
+    config.servers["fixture"]["command"] = "nonexistent_doze_executable"
     upstream = Upstream(config, "fixture", workspace)
     with pytest.raises(GatewayError):
         await asyncio.wait_for(upstream.request("list"), 10)
@@ -214,7 +214,7 @@ async def start_explicit_broker(config, state):
         [
             sys.executable,
             "-m",
-            "mod",
+            "doze",
             "broker",
             "--config",
             str(config.path),

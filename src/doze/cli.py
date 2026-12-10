@@ -20,8 +20,8 @@ from .upstream import prime
 
 def default_home():
     if os.name == "nt":
-        return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "mod"
-    return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "mod"
+        return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "doze"
+    return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "doze"
 
 
 def parser():
@@ -103,5 +103,5 @@ def main():
             if isinstance(exc, GatewayError)
             else "Command failed; check paths and configuration"
         )
-        print(f"mod: {message}", file=sys.stderr)
+        print(f"doze: {message}", file=sys.stderr)
         raise SystemExit(1) from None

@@ -22,7 +22,7 @@ async def serve(config: Config, state: Path, workspace: Path):
     tools, mapping = catalog.load()
     features = catalog.features()
     session = uuid.uuid4().hex
-    server = Server("mod")
+    server = Server("doze")
     connected = False
 
     async def invoke(method, **params):
@@ -106,7 +106,7 @@ async def serve(config: Config, state: Path, workspace: Path):
                 read,
                 write,
                 InitializationOptions(
-                    server_name="mod",
+                    server_name="doze",
                     server_version=__version__,
                     instructions="\n\n".join(
                         f"Instructions for {name} (tools use the {name}__ prefix):\n"

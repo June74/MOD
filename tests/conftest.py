@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from mod.config import Catalog, Config, private_write
-from mod.runtime import state_directory
-from mod.upstream import prime
+from doze.config import Catalog, Config, private_write
+from doze.runtime import state_directory
+from doze.upstream import prime
 
 
 @pytest.fixture

@@ -6,8 +6,8 @@ import copy
 
 from .config import GatewayError
 
-PREFIX = "mod://"
-UI_PREFIX = "ui://mod/"
+PREFIX = "doze://"
+UI_PREFIX = "ui://doze/"
 
 
 def resource_uri(server: str, uri: str) -> str:
